@@ -1,0 +1,17 @@
+import { resourceScreen } from '../screen.js';
+import { pageHeader, button, panel, search, notice, table, unavailable, badge } from '../ui.js';
+export function render(ctx) {
+  return resourceScreen(ctx, {
+    id: 'SCR16', title: 'Tham khảo thông tin thuế',
+    view: () => notice('Phạm vi tham khảo thông tin', 'Nội dung sẽ do nguồn được phê duyệt cung cấp. Màn hình không tính thuế, không khai thuế và không kết nối cơ quan thuế.') +
+      pageHeader('Thư viện Tham khảo thông tin thuế & Quy định kinh doanh', 'Tra cứu bài viết văn bản và ngày rà soát từ nguồn được công bố.', button('Đã lưu', { icon: 'receipt', disabled: true, variant: 'secondary' }) + button('Tải cẩm nang PDF', { icon: 'download', disabled: true }), 'Tài chính & Tham khảo') +
+      `<div class="tax-search">${search('Tìm kiếm văn bản pháp luật, từ khóa…', 'tax-search')}</div><div class="reference-layout"><aside>${panel('Chuyên đề thuế', `<nav class="article-topics" aria-label="Chuyên đề tham khảo">${['Thuế hộ kinh doanh', 'Hóa đơn điện tử & Máy tính tiền', 'Nghĩa vụ hàng hóa & Nhãn mác'].map((name, index) => `<button type="button" data-topic="${index}" class="article-topic ${index === 0 ? 'active' : ''}"><small>0${index + 1} • CHUYÊN ĐỀ</small><strong>${name}</strong><span>Chưa có bài viết được cung cấp</span></button>`).join('')}</nav>${unavailable('Cần API danh sách bài viết đã được rà soát.')}`)}</aside><article>${panel('Nội dung tham khảo', `<div class="article-metadata">${badge('OWNER ONLY')}${badge('Chưa có nội dung được phê duyệt')}</div><h2 id="article-heading">Thuế hộ kinh doanh</h2><p class="muted">Nguồn: Chưa kết nối • Ngày rà soát: Chưa có</p><div class="article-section"><span class="section-number">1</span><div><h3>Tổng quan nghĩa vụ</h3>${unavailable('Chưa có bài viết từ nguồn được phê duyệt. Không sao chép nội dung thuế minh họa trong mockup.')}</div></div><div class="article-section"><span class="section-number">2</span><div><h3>Nội dung chi tiết</h3><div class="reference-cards"><div class="soft-card"><h4>Thông tin tham khảo</h4><p>Chờ dữ liệu bài viết.</p></div><div class="soft-card"><h4>Phạm vi áp dụng</h4><p>Chờ dữ liệu bài viết.</p></div><div class="soft-card"><h4>Ngày rà soát</h4><p>Chưa có.</p></div></div></div></div><div class="article-section"><span class="section-number">3</span><div><h3>Thời hạn & Hồ sơ</h3>${unavailable('Chỉ hiển thị khi được cung cấp trong nội dung bài viết.')}</div></div><div class="article-section"><span class="section-number">4</span><div><h3>Bảng so sánh phương pháp</h3>${table(['Tiêu chí', 'Phương pháp thứ nhất', 'Phương pháp thứ hai'], [], { emptyTitle: 'Chưa có nội dung so sánh' })}</div></div><div class="article-section"><span class="section-number">5</span><div><h3>Văn bản pháp luật & Tài liệu liên quan</h3>${button('Mở nguồn gốc', { icon: 'receipt', disabled: true, variant: 'secondary' })}<p class="muted">Nguồn và ngày rà soát cần được xác thực trước khi phát hành.</p></div></div>`, { className: 'reference-article' })}</article></div>`,
+    bind(root) {
+      root.querySelector('#tax-search').disabled = true;
+      root.querySelectorAll('[data-topic]').forEach(button => button.onclick = () => {
+        root.querySelectorAll('[data-topic]').forEach(b => b.classList.toggle('active', b === button));
+        root.querySelector('#article-heading').textContent = button.querySelector('strong').textContent;
+      });
+    }
+  });
+}

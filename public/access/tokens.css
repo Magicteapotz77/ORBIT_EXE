@@ -1,0 +1,28 @@
+/* Executive Retail Console / DESIGN.md: the shared ORBIT design vocabulary. */
+:root {
+  --navy: #101b35;
+  --navy-hover: #172744;
+  --text: #0b1c30;
+  --muted: #4f5e7e;
+  --bg: #f8f9ff;
+  --soft: #eff4ff;
+  --surface: #ffffff;
+  --cyan: #4cd7f6;
+  --line: #dce5f6;
+  --success: #065f46;
+  --success-bg: #ecfdf5;
+  --warning: #92400e;
+  --warning-bg: #fffbeb;
+  --error: #991b1b;
+  --error-bg: #fef2f2;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --sidebar-width: 246px;
+  --font-body: 'Manrope', 'Segoe UI', Arial, sans-serif;
+  --font-heading: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
+}

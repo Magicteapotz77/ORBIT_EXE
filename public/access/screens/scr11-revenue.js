@@ -1,0 +1,14 @@
+import { resourceScreen } from '../screen.js';
+import { api } from '../api.js';
+import { money, pageHeader, button, metrics, panel, filters, control, table, chartFrame, notice, unavailable, skeletonRows } from '../ui.js';
+export function render(ctx) {
+  return resourceScreen(ctx, {
+    id: 'SCR11', title: 'Báo cáo doanh thu', load: async signal => ({ dashboard: await api('dashboard', { signal }) }),
+    view: state => pageHeader('Báo cáo doanh thu bán hàng', 'Thống kê doanh thu PAID. Bộ lọc kỳ báo cáo đang chờ API tổng hợp.', button('Xuất báo cáo Excel', { icon: 'download', disabled: true, variant: 'secondary' }), 'Tài chính & Tham khảo') +
+      filters(control('revenue-from', 'Từ ngày', { type: 'date', disabled: true }) + control('revenue-to', 'Đến ngày', { type: 'date', disabled: true }) + control('revenue-period', 'Kỳ báo cáo', { options: [{ value: 'all', label: 'Toàn thời gian (API hiện tại)' }], disabled: true })) +
+      metrics([{ label: 'TỔNG DOANH THU THỰC NHẬN', value: state.status === 'ready' ? money(state.data.dashboard?.finance?.revenue) : '—', note: 'Toàn thời gian • Nguồn /api/dashboard', icon: 'chart' }, { label: 'DOANH THU TIỀN MẶT', note: 'Chưa có tổng hợp theo phương thức', icon: 'store' }, { label: 'DOANH THU CHUYỂN KHOẢN', note: 'Chưa có tổng hợp theo phương thức', icon: 'chart' }, { label: 'ĐƠN HÀNG HOÀN TẤT', value: state.status === 'ready' ? state.data.dashboard?.finance?.paidSales : '—', note: 'Toàn thời gian • Chỉ PAID', icon: 'receipt' }, { label: 'ĐƠN HỦY (VOID)', note: 'Chờ chính sách và API hủy', icon: 'warning' }]) +
+      `<div class="split-layout report-layout">${panel('Xu hướng doanh thu theo ngày & tuần', `<div class="week-summary">${['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4'].map(t => `<div><small>${t}</small><strong>—</strong><span>Chưa có dữ liệu</span></div>`).join('')}</div>${chartFrame('Xu hướng doanh thu theo kỳ', 'Chưa có API doanh thu theo ngày')}`, { subtitle: 'Khoảng thời gian sử dụng Asia/Ho_Chi_Minh.' })}${panel('Cơ cấu ngành hàng', `<div class="breakdown-placeholder">${['Doanh thu theo danh mục', 'Tỷ trọng đóng góp', 'Phương thức thanh toán'].map(t => `<div class="breakdown-row"><span>${t}</span><strong>—</strong><div class="empty-bar"></div></div>`).join('')}</div>${unavailable('Chưa có API tổng hợp ngành hàng.')}`)}</div>` +
+      panel('Bảng phân tích doanh thu chi tiết theo ngày', state.status === 'loading' ? skeletonRows() : table(['Ngày ghi nhận', 'Đơn hoàn tất', 'Tiền mặt (CASH)', 'Chuyển khoản', 'Tổng doanh thu ngày', 'Đơn hủy (VOID)', 'Thao tác'], [], { emptyTitle: 'Chưa có nguồn báo cáo theo kỳ', emptyMessage: 'Tổng doanh thu toàn thời gian ở trên vẫn được lấy từ máy chủ. Bảng chi tiết chờ API báo cáo.' })) +
+      notice('Nguyên tắc ghi nhận doanh thu', 'Số tổng hiện có chỉ bao gồm đơn PAID và có phạm vi toàn thời gian. Không tự suy diễn số tiền theo ngày hoặc đối soát ngân hàng từ danh sách 100 đơn gần nhất.')
+  });
+}
