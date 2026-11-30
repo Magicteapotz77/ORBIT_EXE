@@ -7,14 +7,20 @@ datasource db {
 }
 
 model Category {
+  storeId  Int?
+  store    Store? @relation(fields: [storeId], references: [id])
   id       Int       @id @default(autoincrement())
-  name     String    @unique @db.VarChar(120)
+  name     String    @db.VarChar(120)
+  @@unique([storeId, name])
   products Product[]
 }
 
 model Product {
+  storeId    Int?
+  store      Store? @relation(fields: [storeId], references: [id])
   id         Int          @id @default(autoincrement())
-  sku        String       @unique @db.VarChar(60)
+  sku        String       @db.VarChar(60)
+  @@unique([storeId, sku])
   name       String       @db.VarChar(180)
   unit       String       @db.VarChar(20)
   sellPrice  Int
@@ -26,6 +32,9 @@ model Product {
 }
 
 model Customer {
+  storeId   Int?
+  store     Store? @relation(fields: [storeId], references: [id])
+  @@index([storeId])
   id        Int      @id @default(autoincrement())
   name      String   @db.VarChar(160)
   phone     String?  @db.VarChar(30)
@@ -58,6 +67,9 @@ model StockMovement {
 }
 
 model Sale {
+  storeId       Int?
+  store         Store? @relation(fields: [storeId], references: [id])
+  @@index([storeId])
   id            Int        @id @default(autoincrement())
   customerId    Int?
   customer      Customer?  @relation(fields: [customerId], references: [id])
@@ -68,6 +80,63 @@ model Sale {
   createdBy     String     @db.VarChar(100)
   paidAt        DateTime   @default(now())
   items         SaleItem[]
+}
+
+enum Role {
+  OWNER
+  STAFF
+}
+
+model User {
+  id           Int @id @default(autoincrement())
+  email        String @unique @db.VarChar(190)
+  passwordHash String @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  ownedStore   Store?
+  memberships  StoreUser[]
+}
+
+model Store {
+  id           Int @id @default(autoincrement())
+  ownerId      Int @unique
+  owner        User @relation(fields: [ownerId], references: [id])
+  name         String @db.VarChar(160)
+  // Logical enum validated against deployment configuration; RDS choices pending.
+  businessType String @db.VarChar(60)
+  settings     StoreSettings?
+  memberships  StoreUser[]
+  categories   Category[]
+  products     Product[]
+  customers    Customer[]
+  sales        Sale[]
+}
+
+model StoreSettings {
+  storeId           Int @id
+  store             Store @relation(fields: [storeId], references: [id])
+  timezone          String @default("Asia/Ho_Chi_Minh") @db.VarChar(50)
+  // No invented expiry warning default; SCR14 must configure it later.
+  expiryWarningDays Int?
+}
+
+model StoreUser {
+  id       Int @id @default(autoincrement())
+  userId   Int
+  user     User @relation(fields: [userId], references: [id])
+  storeId  Int
+  store    Store @relation(fields: [storeId], references: [id])
+  role     Role
+  isActive Boolean @default(true)
+  sessions Session[]
+  @@unique([storeId, userId])
+}
+
+model Session {
+  tokenHash    String @id @db.Char(64)
+  membershipId Int
+  membership   StoreUser @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  @@index([expiresAt])
 }
 
 model SaleItem {
