@@ -18,4 +18,8 @@ async function server(db, options = {}) {
     }
   };
 }
-module.exports = { testDb, server };
+function capture(page, options) {
+  const prefix = process.env.ORBIT_QA_SCREENSHOT_PREFIX;
+  if (!prefix || require('node:path').basename(options.path).startsWith(prefix)) return page.screenshot(options);
+}
+module.exports = { testDb, server, capture };

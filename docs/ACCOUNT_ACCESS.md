@@ -6,7 +6,7 @@ Implemented against `D:\Study\FPT-KY7\EXE101\RDS.docx`, Section II.1 (version 1.
 
 The original clean `main` matched fetched `origin/main`. First-party source consisted of Express `src/server.js`, Prisma/MySQL `prisma/schema.prisma`, and one inline HTML/JS/CSS retail page. There was no React/Vite app, account model, store model, membership model, session storage, authentication API or tenant boundary. The existing category, product, customer, receipt, adjustment and FIFO sale endpoints remain, with authentication, authorization, trusted actors and store filtering added. FIFO/cost snapshot behavior was preserved; FEFO changes are outside this module.
 
-The frontend remains native HTML/CSS/ES modules. No unrelated boilerplate or SCR04–SCR16 screen implementations were introduced. `public/legacy.html` retains the original retail UI for authenticated OWNER compatibility, with the required request header and a dashboard link. Its inline-handler CSP exception applies only to that legacy page. The new screens use the stricter CSP.
+The frontend remains native HTML/CSS/ES modules. `public/legacy.html` retains the original retail UI for authenticated OWNER compatibility, with the required request header and a dashboard link. Its inline-handler CSP exception applies only to that legacy page. The current screens use the stricter CSP.
 
 ## Routes and component boundaries
 
@@ -15,9 +15,9 @@ The frontend remains native HTML/CSS/ES modules. No unrelated boilerplate or SCR
 | `/#register` | SCR01 | Required owner email/password, password confirmation, store name, configured business type; successful registration opens login |
 | `/#login` | SCR02 | Generic credential failure, password visibility, busy/error states |
 | `/#dashboard` | SCR03 | Session restore, OWNER/STAFF variants and role-filtered data/navigation |
-| `/#SCR04` through `/#SCR16` | Integration boundaries only | Authorized destinations show an unavailable message; unauthorized destinations show access denied |
+| `/#SCR04` through `/#SCR16` | Operational screens | Authorized users reach the screen module. Existing APIs serve supported data and actions. Missing capabilities display unavailable states. |
 
-`public/access/api.js` owns same-origin requests, `components.js` owns reusable fields/validation/escaping, `routes.js` owns navigation permissions, `app.js` owns screens/session UI, and `styles.css` owns responsive styling. Teammates can replace the destination boundary in `navigate()` with module entry points. Every future API still needs its own server authorization and store scope.
+`public/access/api.js` owns same-origin requests, `components.js` owns reusable auth fields and validation, `state/auth.js` holds the current identity, and `routes.js` controls navigation permissions. `app.js` dispatches to screen modules through `registry.js` for SCR04–SCR16. Extend the screen module and its service adapter using the existing server authorization and store scope. See [Frontend Architecture](FRONTEND_ARCHITECTURE.md).
 
 The mockups' navy sidebar, light blue surfaces, white cards, split registration form, centered login and distinct staff banner are retained. Extra mockup fields, multi-branch options, sample accounts, sample revenue, claimed SLAs, password-strength rules, legal claims and shift/expiry figures are not adopted as requirements. Current summaries count active products, in-stock batches and customers; OWNER additionally gets all-time PAID revenue and recent sales. Costs, profit, expenses, expiry warnings and shift summaries remain unavailable until their modules provide approved sources.
 
@@ -62,8 +62,8 @@ The original repository tracked `.env` and `node_modules`. They are removed from
 
 ## Verification and limitations
 
-Run `npm install`, `npm run build`, and `npm test`. For real MySQL and Chrome tests, migrate a dedicated loopback database ending `_test`, set `TEST_DATABASE_URL` to it, then run `npm run test:integration` and `npm run test:browser`. Tests refuse application/non-loopback database targets. They create uniquely named fixtures and do not reset or clean a database. Chrome must be installed; browser tests use Playwright's `chrome` channel. Screenshots are written only to ignored `test-results/screens`.
+See [Verification](VERIFICATION.md) for the current build, isolated MySQL and Chrome results. The browser suites use Playwright's installed `chrome` channel and write evidence under ignored `test-results/`.
 
 Verified on 30 November 2026 with Node 24.16, Prisma 5.22, isolated MySQL 8.0.46 bound to 127.0.0.1:33317, and installed headless Chrome. Migrations applied to `orbit_auth_test`; no application data was modified. Unit/navigation tests, HTTP/MySQL integration tests and browser flows are maintained in `tests/`. Browser screenshots were visually inspected at desktop and mobile sizes. `postman status` was attempted but this installed CLI does not support it; no Postman workspace or cloud publication was needed.
 
-Release dependencies still requiring project input: valid application MySQL credentials, reviewed application database rollout/legacy ownership mapping, approved business-type choices, and later SCR04–SCR16 module integration. Staff credential provisioning and sales-history row scope remain undecided in the RDS. The isolated tests establish local behavior, not deployed production acceptance.
+Release still requires a valid application MySQL connection, reviewed schema rollout and legacy ownership mapping, and approved business-type choices. Staff credential provisioning and sales-history row scope remain open RDS decisions. See [Screen Coverage](SCREEN_COVERAGE.md) for backend integration dependencies.
