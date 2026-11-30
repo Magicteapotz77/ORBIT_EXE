@@ -6,4 +6,7 @@ coverage/
 test-results/
 playwright-report/
 *.log
+*.sqlite
+*.sqlite3
+*.db
 public/generated/
