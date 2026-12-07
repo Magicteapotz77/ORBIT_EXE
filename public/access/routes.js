@@ -1,5 +1,5 @@
 export const groups = [
-  { title: 'BÁN HÀNG & TRA CỨU', items: [['SCR04', 'Bán hàng mới (POS)', '▣'], ['SCR05', 'Lịch sử bán hàng', '▤'], ['SCR06', 'Sản phẩm & Danh mục', '▦'], ['SCR08', 'Tồn kho & Hạn dùng', '◷'], ['SCR10', 'Danh sách khách hàng', '♧']] },
+  { title: 'BÁN HÀNG & TRA CỨU', items: [['SCR04', 'Bán hàng mới (POS)', '▣'], ['SCR05', 'Lịch sử bán hàng', '▤'], ['SCR06', 'Sản phẩm & Danh mục', '▦'], ['SCR08', 'Tồn kho', '◷'], ['SCR10', 'Danh sách khách hàng', '♧']] },
   { title: 'QUẢN TRỊ CỬA HÀNG', owner: true, items: [['SCR07', 'Nhập hàng theo lô', '⇩'], ['SCR09', 'Điều chỉnh tồn kho', '☷'], ['SCR14', 'Cấu hình cửa hàng', '▱'], ['SCR15', 'Quản lý nhân viên', '♙']] },
   { title: 'TÀI CHÍNH & THAM KHẢO', owner: true, items: [['SCR11', 'Báo cáo doanh thu', '▥'], ['SCR12', 'Chi phí hoạt động', '▤'], ['SCR13', 'Lợi nhuận ước tính', '↗'], ['SCR16', 'Tham khảo thuế', '▧']] }
 ];

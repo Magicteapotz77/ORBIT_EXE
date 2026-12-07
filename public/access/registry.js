@@ -4,7 +4,7 @@ export const screenRegistry = {
   SCR05: { title: 'Lịch sử bán hàng', module: './screens/scr05-sales.js', integration: 'owner-api-staff-policy-pending' },
   SCR06: { title: 'Sản phẩm & Danh mục', module: './screens/scr06-products.js', integration: 'existing-api' },
   SCR07: { title: 'Nhập hàng theo lô', module: './screens/scr07-receive.js', integration: 'existing-api-partial-fields' },
-  SCR08: { title: 'Tồn kho & Hạn dùng', module: './screens/scr08-inventory.js', integration: 'existing-api-expiry-pending' },
+  SCR08: { title: 'Tồn kho', module: './screens/scr08-inventory.js', integration: 'existing-api' },
   SCR09: { title: 'Điều chỉnh tồn kho', module: './screens/scr09-adjustment.js', integration: 'existing-write-history-pending' },
   SCR10: { title: 'Khách hàng', module: './screens/scr10-customers.js', integration: 'existing-api' },
   SCR11: { title: 'Báo cáo doanh thu', module: './screens/scr11-revenue.js', integration: 'all-time-summary-only' },
