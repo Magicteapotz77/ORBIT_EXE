@@ -5,6 +5,7 @@ export const retail = {
   categories: signal => api('categories', { signal }),
   customers: signal => api('customers', { signal }),
   batches: signal => api('batches', { signal }),
+  movements: signal => api('stock-movements', { signal }),
   sales: signal => api('sales', { signal }),
   sale: (id, signal) => api(`sales/${Number(id)}`, { signal }),
   saveProduct: (data, id) => {
@@ -14,17 +15,11 @@ export const retail = {
       unit: String(data.unit || '').trim(),
       sellPrice: Number(data.sellPrice),
       categoryId: data.categoryId || null,
-      isActive: data.isActive !== false && data.isActive !== 'false'
+      isActive: data.isActive !== false && data.isActive !== 'false',
+      attributes: Array.isArray(data.attributes) ? data.attributes : []
     };
     if (id) return api(`products/${Number(id)}`, { method: 'PUT', body });
-    const variants = String(data.variantsText || '').split('\n').map(line => line.trim()).filter(Boolean).map((line, index) => {
-      const [sku, name, size, color, price, ...extra] = line.split('|').map(value => value.trim());
-      if (extra.length || !sku || !name || !price || !Number.isInteger(Number(price)) || Number(price) < 0) {
-        throw new Error(`Dòng biến thể ${index + 1} không hợp lệ. Nhập theo mẫu SKU | Tên | Size | Màu | Giá bán.`);
-      }
-      return { sku, name, size: size || null, color: color || null, sellPrice: Number(price) };
-    });
-    return api('products', { method: 'POST', body: { ...body, variants } });
+    return api('products', { method: 'POST', body });
   },
   createVariant: (productId, data) => api(`products/${Number(productId)}/variants`, {
     method: 'POST',
@@ -33,12 +28,15 @@ export const retail = {
       name: String(data.name || '').trim(),
       size: data.size || null,
       color: data.color || null,
+      attributes: Array.isArray(data.attributes) ? data.attributes : [],
       sellPrice: Number(data.sellPrice)
     }
   }),
   createCategory: name => api('categories', { method: 'POST', body: { name } }),
-  saveVariant: (productId, variantId, data) => api(`products/${Number(productId)}/variants/${Number(variantId)}`, { method: 'PUT', body: { sku: data.sku, name: data.name, size: data.size || null, color: data.color || null, sellPrice: Number(data.sellPrice), isActive: data.isActive !== 'false' } }),
+  renameCategory: (id, name) => api(`categories/${Number(id)}`, { method: 'PUT', body: { name } }),
+  saveVariant: (productId, variantId, data) => api(`products/${Number(productId)}/variants/${Number(variantId)}`, { method: 'PUT', body: { sku: data.sku, name: data.name, size: data.size || null, color: data.color || null, attributes: Array.isArray(data.attributes) ? data.attributes : [], sellPrice: Number(data.sellPrice), isActive: data.isActive !== 'false' } }),
   saveCustomer: (data, id) => api(id ? `customers/${Number(id)}` : 'customers', { method: id ? 'PUT' : 'POST', body: { name: data.name, phone: data.phone || null } }),
+  customerSales: (id, signal) => api(`customers/${Number(id)}/sales`, { signal }),
   receive: data => api('batches', { method: 'POST', body: { productId: Number(data.productId), variantId: data.variantId ? Number(data.variantId) : null, quantity: Number(data.quantity), unitCost: Number(data.unitCost) } }),
   adjust: data => api('adjustments', { method: 'POST', body: { batchId: Number(data.batchId), delta: Number(data.delta), reason: data.reason } }),
   checkout: async body => {

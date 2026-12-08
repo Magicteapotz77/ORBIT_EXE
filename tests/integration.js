@@ -7,7 +7,7 @@ test('MySQL authentication, isolation, authorization and retained retail workflo
   t.after(async () => { await app.close(); await db.$disconnect(); });
   const tag = `${Date.now()}-${process.pid}`;
   const owner = { email: `owner-${tag}@example.test`, password: 'test-password', storeName: 'Test store', businessType: 'TEST_ONLY' };
-  let cookie, otherCookie, staffCookie, store, foreignProduct, product, customer, batch, sale, staffMembership;
+  let cookie, otherCookie, staffCookie, store, foreignProduct, product, customer, batch, sale, variantProduct, variantBatch, staffMembership;
   await t.test('required fields, allowed categories, CSRF and origin checks', async () => {
     assert.equal((await request('auth/register', 'POST', {})).status, 400);
     assert.equal((await request('auth/register', 'POST', { ...owner, businessType: 'NOT_APPROVED' })).status, 400);
@@ -48,7 +48,7 @@ test('MySQL authentication, isolation, authorization and retained retail workflo
     assert.equal(login.headers.get('cache-control'), 'no-store');
   });
   await t.test('create retail fixtures through preserved endpoints', async () => {
-    const cat = await request('categories', 'POST', { name: 'Food' }, cookie); assert.equal(cat.status, 200);
+    const cat = await request('categories', 'POST', { name: 'Food' }, cookie); assert.equal(cat.status, 201); assert.equal((await request(`categories/${cat.body.id}`, 'PUT', { name: 'Thực phẩm' }, cookie)).status, 200);
     product = (await request('products', 'POST', { sku: 'TEST-SKU', name: 'Milk', unit: 'box', sellPrice: 50000, categoryId: cat.body.id }, cookie)).body;
     customer = (await request('customers', 'POST', { name: 'Test customer' }, cookie)).body;
     batch = (await request('batches', 'POST', { productId: product.id, quantity: 10, unitCost: 25000, actor: 'forged' }, cookie)).body;
@@ -60,6 +60,23 @@ test('MySQL authentication, isolation, authorization and retained retail workflo
     assert.equal(sale.netTotal, 120000);
     assert.equal((await request(`sales/${sale.id}`, 'GET', undefined, cookie)).status, 200);
     assert.equal((await request('sales', 'GET', undefined, cookie)).body.length, 1);
+    const customerSales = await request(`customers/${customer.id}/sales`, 'GET', undefined, cookie);
+    assert.equal(customerSales.status, 200); assert.equal(customerSales.body[0].id, sale.id);
+    const movements = await request('stock-movements', 'GET', undefined, cookie);
+    assert.equal(movements.status, 200); assert(movements.body.some(row => row.type === 'RECEIPT')); assert(movements.body.some(row => row.type === 'ADJUSTMENT')); assert(movements.body.some(row => row.type === 'SALE'));
+  });
+  await t.test('product variants receive stock and sell through FIFO batch allocation', async () => {
+    variantProduct = (await request('products', 'POST', { sku: `VAR-${tag}`, name: 'T-shirt', unit: 'piece', sellPrice: 0, variants: [{ sku: `VAR-S-${tag}`, name: 'Size S', size: 'S', color: 'Black', sellPrice: 20000 }] }, cookie)).body;
+    const variant = variantProduct.variants[0]; assert(variant.id);
+    variantBatch = (await request('batches', 'POST', { productId: variantProduct.id, variantId: variant.id, quantity: 5, unitCost: 9000 }, cookie)).body;
+    assert.equal(variantBatch.availableQty, '5');
+    assert.equal((await request('sales', 'POST', { items: [{ productId: variantProduct.id, quantity: 1 }], paymentMethod: 'CASH' }, cookie)).status, 409);
+    const sold = await request('sales', 'POST', { items: [{ productId: variantProduct.id, variantId: variant.id, quantity: 1 }], paymentMethod: 'TRANSFER' }, cookie);
+    assert.equal(sold.status, 200); assert.equal(sold.body.netTotal, 20000);
+    const detail = await request(`sales/${sold.body.id}`, 'GET', undefined, cookie);
+    assert.equal(detail.body.items[0].variant.id, variant.id);
+    assert.equal(detail.body.items[0].batches[0].unitCostSnapshot, 9000);
+    const stock = await db.stockBatch.findUnique({ where: { id: variantBatch.id } }); assert.equal(stock.availableQty.toString(), '4');
   });
   await t.test('two stores cannot read or mutate each other or reuse foreign relations', async () => {
     const second = { ...owner, email: `other-${tag}@example.test` };
@@ -91,12 +108,14 @@ test('MySQL authentication, isolation, authorization and retained retail workflo
     for (const path of ['products', 'customers', 'categories']) assert.equal((await request(path, 'GET', undefined, staffCookie)).status, 200);
     for (const path of ['products', 'customers', 'categories', 'batches', 'adjustments']) assert.equal((await request(path, 'POST', {}, staffCookie)).status, 403);
     assert.equal((await request('sales', 'GET', undefined, staffCookie)).status, 403);
+    assert.equal((await request('stock-movements', 'GET', undefined, staffCookie)).status, 403);
+    assert.equal((await request(`customers/${customer.id}/sales`, 'GET', undefined, staffCookie)).status, 403);
     const head = await fetch(`${app.base}/api/sales/${sale.id}`, { method: 'HEAD', headers: { Cookie: staffCookie } });
     assert.equal(head.status, 403);
     assert([403, 404].includes((await request('SALES', 'GET', undefined, staffCookie)).status));
     const sold = await request('sales', 'POST', { items: [{ productId: product.id, quantity: 1 }], paymentMethod: 'TRANSFER' }, staffCookie);
     assert.equal(sold.status, 200); assert(!JSON.stringify(sold.body).includes('Cost'));
-    assert.equal((await request('dashboard', 'GET', undefined, cookie)).body.finance.revenue, 180000);
+    assert.equal((await request('dashboard', 'GET', undefined, cookie)).body.finance.revenue, 200000);
   });
   await t.test('inactive membership immediately revokes existing sessions and rejects login', async () => {
     await db.storeUser.update({ where: { id: staffMembership.id }, data: { isActive: false } });

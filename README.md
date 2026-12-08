@@ -2,7 +2,7 @@
 
 Express 4, Prisma 5/MySQL, and native HTML/CSS/JavaScript. Requires Node 24+.
 
-SCR01 registration, SCR02 sign-in/logout, and SCR03 OWNER/STAFF dashboards provide account access. SCR04–SCR16 provide the retail workflows. Product variants are supported for SKU/size/color-specific prices, receiving batches, inventory and POS checkout.
+SCR01 registration, SCR02 sign-in/logout, and SCR03 OWNER/STAFF dashboards provide account access. SCR04–SCR10 provide Retail Operations: product/category catalog, customer records, stock receipt, stock review, stock adjustments, POS checkout and sales history. Product variants are supported for SKU/size/color-specific prices, receiving batches, inventory and POS checkout. Product expiry/HSD fields, alerts and FEFO rules are excluded; sales allocate FIFO stock and preserve historical unit-cost snapshots.
 
 ## Local setup
 
@@ -10,7 +10,7 @@ SCR01 registration, SCR02 sign-in/logout, and SCR03 OWNER/STAFF dashboards provi
 2. Create a dedicated empty development schema, for example `orbit_dev`, and give a dedicated MySQL user privileges on that schema. Copy `.env.example` to `.env`. Set `DATABASE_URL` to the development user's connection string and percent-encode special characters in the username or password. A Prisma `P1000` indicates rejected MySQL credentials. Check the account, host and port against your intended MySQL instance before running migrations.
 3. Set `ORBIT_BUSINESS_TYPES` to the team's approved JSON array. For local development only, use `ORBIT_BUSINESS_TYPES=[{"code":"DEV_ONLY","label":"Development only"}]` in the ignored environment file. An empty list disables registration.
 4. Run `npm run db:deploy` against the fresh development schema. For an existing database, follow the baseline and ownership review in [Account Access](docs/ACCOUNT_ACCESS.md) first.
-5. Run `npm run build`, then `npm start`. The `202612070001_product_variants` migration adds variant-level stock and sale references; `npm run db:deploy` applies it to an existing installation. Open [http://localhost:3000](http://localhost:3000). If you change the port, update `APP_ORIGIN` to match the browser origin.
+5. Run `npm run build`, then `npm start`. The `202612070001_product_variants` migration adds variant-level stock and sale references; `npm run db:deploy` applies it to an existing installation. Retail Operations also exposes the stock-movement ledger and OWNER-only customer purchase history without adding new database tables. Open [http://localhost:3000](http://localhost:3000). If you change the port, update `APP_ORIGIN` to match the browser origin.
 
 Build does not change the database. Production requires `NODE_ENV=production`, HTTPS, and an exact HTTPS `APP_ORIGIN`. No secrets or dependency directories belong in Git.
 

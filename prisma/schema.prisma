@@ -25,6 +25,7 @@ model Product {
   unit       String       @db.VarChar(20)
   sellPrice  Int
   isActive   Boolean      @default(true)
+  attributes Json?
   categoryId Int?
   category   Category?    @relation(fields: [categoryId], references: [id])
   batches    StockBatch[]
@@ -40,6 +41,7 @@ model ProductVariant {
   name      String   @db.VarChar(120)
   size      String?  @db.VarChar(40)
   color     String?  @db.VarChar(40)
+  attributes Json?
   sellPrice Int
   isActive  Boolean  @default(true)
   batches   StockBatch[]

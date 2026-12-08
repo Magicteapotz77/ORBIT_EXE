@@ -11,13 +11,12 @@ export function render(ctx) {
     },
     view: state => {
       const products = state.data.products || [];
-      return pageHeader('Tạo phiếu nhập hàng theo lô', 'Ghi nhận số lượng và giá vốn cho một lô hàng mới.', badge('OWNER ONLY'), 'Sản phẩm & Kho') +
+      return pageHeader('Tạo phiếu nhập hàng theo lô', 'Ghi nhận số lượng và giá nhập cho một lô hàng mới.', badge('OWNER ONLY'), 'Sản phẩm & Kho') +
         notice('Phiếu nhập và biến động kho được ghi cùng nhau', 'Mỗi lần xác nhận tạo một lô hàng độc lập. Tồn kho chỉ thay đổi sau khi máy chủ xác nhận lưu thành công.') +
         `<div class="split-layout receipt-layout">
           <div>${panel('Thông số nhập kho lô lẻ', `<form id="receive-form">
             ${control('productId', '1. Chọn sản phẩm nhập lô', { required: true, options: options(products, product => `${product.sku} — ${product.name}`), disabled: state.status !== 'ready' })}
             ${control('variantId', 'Biến thể (nếu có)', { options: [{ value: '', label: 'Sản phẩm không có biến thể' }] })}
-            ${control('lotCode', '2. Mã lô sản xuất / Batch No.', { disabled: true, placeholder: 'Mã lô hệ thống được tạo khi lưu', hint: 'API chưa hỗ trợ mã lô sản xuất tùy chỉnh.' })}
             <div class="form-grid">
               ${control('quantity', '3. Số lượng nhập', { type: 'number', required: true, attrs: 'min="0.001" step="0.001"' })}
               ${control('unitCost', '4. Đơn giá nhập vốn (VNĐ)', { type: 'number', required: true, attrs: 'min="0" step="1"' })}
