@@ -1,5 +1,31 @@
 # Recovery and verification — 30 November 2026
 
+## Acceptance rerun — 10 December 2026
+
+This is the current SCR01–SCR03 and SCR11–SCR16 acceptance attempt. It supersedes neither the historical recovery results below nor the user's local data. The checkout was on `feature/finance-config-reference`; before this attempt there were no staged files and no commits ahead of `origin/main`. No commit was created because the required database-backed suites did not run, and no push was performed.
+
+| Command | Actual result | Notes |
+| --- | --- | --- |
+| `npm run build` | PASS | Prisma Client 5.22.0 generated; source syntax and frontend assets validated. |
+| `npm test` | PASS, 10/10 | Unit, route, and startup tests. |
+| `npm run test:integration` | BLOCKED, exit 1 | `tests/helpers.js` stopped at its guard: `TEST_DATABASE_URL` must be a loopback MySQL database ending `_test`. No integration case or migration was run. |
+| `npm run test:browser` | BLOCKED, exit 1 | Same DB guard stopped the suite before Chromium launch. Chrome availability/browser flows were not verified in this rerun. |
+| `npm run test:frontend` | BLOCKED, exit 1 | Same DB guard stopped the suite before Chromium launch. No screenshots, layout checks, or console checks were produced in this rerun. |
+
+The `.env` file and `TEST_DATABASE_URL` were absent in this checkout/session. No connection value was printed, no DB was contacted by these three test commands, and no user data was changed. Use [QA Fixture](QA_FIXTURE.md) for loopback/suffix-guarded PowerShell commands; migrations and the manual fixture are separated between `DATABASE_URL` (`_dev`/`_development`) and `TEST_DATABASE_URL` (`_test`).
+
+The uncommitted SCR11–SCR16 implementation and related migrations/tests/docs remain in the working tree. A repeatable tagged QA fixture now covers two owners, STAFF A, an unassigned user, a shared reference article, a split-batch PAID sale, VOID, another store, the exclusive period boundary, and expenses in both stores. It was not executed because neither eligible database URL was available.
+
+| Decision / temporary assumption | Current treatment |
+| --- | --- |
+| DEC06 — STAFF credential provisioning | Still pending. SCR15 only links an existing User; it does not create credentials or send invitations. |
+| DEC07 — shared reference article governance | Still pending. SCR16 is read-only and displays stored source/date metadata; it does not publish or review content. |
+| DEC08 — decimal rounding | Still pending. SCR13 preserves the three fractional digits from `Decimal(12,3)` allocation snapshots and does not round individual lines. |
+| Expense sign | Temporary RDS assumption: `amountVnd` is non-negative, with zero allowed. Approval is pending. |
+| Warning-day sign | Temporary assumption: `expiryWarningDays` is non-negative, preserves null versus zero, and has no invented business cap beyond the Int32 storage range. Approval is pending. |
+
+The prescribed commit is gated on all five commands passing. Since integration, browser, and frontend suites remain blocked, no author check/staging/commit step was run for this prompt.
+
 ## Recovery verification
 
 The recovery baseline is `56c61d944526756702e73966ff316e634663e4db`. Merge commit `db5f52a` has the same tree as the baseline. Remote `eeee672` retained only the environment example and Git ignore rules. The recovery integrates that history and restores the application paths with the changes listed below.

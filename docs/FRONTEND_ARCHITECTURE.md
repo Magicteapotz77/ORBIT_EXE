@@ -1,5 +1,7 @@
 # ORBIT frontend architecture and team handover
 
+The current implementation uses React and Vite. The sections below document the previous frontend for migration and rollback reference. [Current structure](PROJECT_STRUCTURE.md) · [Migration report](ARCHITECTURE_MIGRATION_REPORT.md)
+
 This extends local commit `18f4e93ecb5ba5311582009243c6412b4e5e3cc6`. The application remains Express + Prisma/MySQL with native browser ES modules, HTML and CSS. No framework migration or backend business requirement was introduced. Existing authentication, role checks, tenant isolation, and retail endpoints are unchanged.
 
 ## Sources and audit
@@ -92,7 +94,13 @@ All mutations use JSON and `X-Orbit-Request: 1`; cookies use same-origin credent
 | Register | POST `/api/auth/register` `{email,password,storeName,businessType}` | 201 `{message}`; no automatic sign-in | SCR01 |
 | Session | POST login `{email,password}`; GET me; POST logout | minimal `{user:{id,email},store:{id,name,businessType},role}`; logout 204 | SCR02, layout/auth state |
 | Config | GET `/api/auth/config` | `{businessTypes:[{code,label}],passwordMaxBytes}` | auth, SCR14 type display |
-| Dashboard | GET `/api/dashboard` | identity + `summary:{products,customers,batches}`; OWNER only `finance:{revenue,paidSales}`, `recentSales` | SCR03, SCR11/SCR13 all-time revenue only |
+| Dashboard | GET `/api/dashboard` | identity + `summary:{products,customers,batches}`; OWNER only `finance:{revenue,paidSales}`, `recentSales` | SCR03 |
+| Revenue report | OWNER GET `/api/reports/revenue?from=YYYY-MM-DD&to=YYYY-MM-DD` | `{period:{from,to,timezone:'Asia/Ho_Chi_Minh'},revenue:string,paidSales}`; inclusive calendar dates converted to `[local midnight from, local midnight after to)`, PAID rows for the active store only | SCR11 |
+| Profit report | OWNER GET `/api/reports/profit?from=YYYY-MM-DD&to=YYYY-MM-DD` | `{period:{from,to,timezone:'Asia/Ho_Chi_Minh'},revenue:string,cogs:string,expenses:string,estimatedProfit:string,empty:boolean}`; independent aggregates in one MySQL `REPEATABLE READ` transaction; COGS/profit preserve three fractional digits from `Decimal(12,3)` allocation quantities | SCR13 |
+| Expenses | OWNER GET `/api/expenses?from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&pageSize=10`; POST `/api/expenses`; PUT `/api/expenses/:id` | Paged `{items,total,page,pageSize,periodTotalVnd}` plus `{id,storeId,category,amountVnd,expenseDate,note,createdAt,updatedAt}`; `amountVnd` and `periodTotalVnd` are decimal integer strings for exact BIGINT transport | SCR12 |
+| Staff memberships | OWNER GET `/api/staff`; POST `/api/staff` `{email}`; PATCH `/api/staff/:id` `{isActive}` | List contains only STAFF rows for the owned store. Add links an existing normalized full-email User; no User/password/invitation is created. Membership changes serialize on the User row and allow at most one active membership per User. Deactivation deletes membership sessions in the same transaction. | SCR15 |
+| Shared tax reference | OWNER GET `/api/tax-articles`; GET `/api/tax-articles/:id` | List `{items:[{id,title,reviewedOn}]}`; detail `{id,title,content,reviewedOn,sourceUrl}`. Shared `TaxArticle` rows have no store FK; each request still verifies the active OWNER session and its owned store. Nullable metadata stays null, content renders as escaped plain text, and only credential-free absolute HTTP/HTTPS URLs become links. | SCR16 |
+| Store settings | OWNER GET/PUT `/api/store/settings` | `{id,name,businessType,timezone,expiryWarningDays}`; the server always scopes to the active owned store; business type changes use `/api/auth/config`; unchanged legacy codes may be preserved; null and zero expiry warning thresholds remain distinct | SCR14 |
 | Categories | GET `/api/categories`; POST `{name}` | rows `{id,name,storeId}`; created category | SCR04, SCR06 |
 | Products | GET `/api/products`; POST/PUT `/:id` `{sku,name,unit,sellPrice,categoryId,isActive}` | `{id,sku,name,unit,sellPrice,isActive,categoryId,category,stock,...}` | SCR03 staff lookup, SCR04, SCR06, SCR07, SCR09 |
 | Customers | GET `/api/customers`; POST/PUT `/:id` `{name,phone}` | `{id,name,phone,createdAt,...}` | SCR04, SCR10 |
@@ -103,13 +111,15 @@ All mutations use JSON and `X-Orbit-Request: 1`; cookies use same-origin credent
 
 The frontend submits only supported fields. SKU/category uniqueness, stock locks, sale atomicity, actor assignment and store membership remain server responsibilities. Product active state is editable in the product drawer. Category management currently supports list/create only because no update/delete endpoint exists. Names, email uniqueness and existing backend price/quantity validation have not been redefined.
 
+Expense amounts use signed database BIGINT with a temporary non-negative API rule (zero allowed), following the current RDS proposal; category is required free text trimmed to 80 characters. Expense dates are valid `YYYY-MM-DD` calendar dates stored as MySQL DATE. Period totals aggregate the full store-scoped date range, independent of page selection. Audit history, period locking and retention remain open decisions.
+
 ### Checkout outcome handling
 
 The payment modal requires explicit manual receipt of CASH/TRANSFER. The checkout remains locked while the request is pending, including after dialog dismissal or route navigation. A success receipt requires a valid confirmed response. Known 4xx failures can be corrected. A network failure, 5xx response or malformed success response leaves the outcome unconfirmed and requires manual reconciliation. A scoped boolean marker in sessionStorage (`orbit-checkout-uncertain-<store>-<user>`) survives a reload. It stores only the unresolved flag. Reconciliation clears the cart for a new sale. Server-side idempotency, automatic reconciliation and bank/QR verification remain integration work.
 
 ## Missing backend contracts and per-screen TODOs
 
-These are **required capabilities and proposed JSON shapes for discussion**, not implemented endpoints or approved policies. URLs remain TBD until the responsible backend teammate agrees them. No requests are issued to fictitious URLs.
+These are **required capabilities and proposed JSON shapes for discussion**, except where a current contract is documented above. No requests are issued to fictitious URLs.
 
 | Screens | Required capability / proposed request | Expected response / policy prerequisite |
 | --- | --- | --- |
@@ -120,14 +130,14 @@ These are **required capabilities and proposed JSON shapes for discussion**, not
 | SCR07 | Receipt `{productId,quantity,unitCost,expiresOn,...approvedFields}` | committed batch + ledger; dates/required expiry enforced server-side; custom lot code/notes only if added to approved schema; no supplier integration inferred |
 | SCR09 | Movement history `{productId,batchId,from,to,page,pageSize}` | `{items:[{id,batchId,delta,reason,actor,createdAt,beforeQty,afterQty}],total}`; before/after fields must be persisted/defined rather than fabricated |
 | SCR10 | Customer-specific purchase-history query (OWNER only) | paged permitted sales for the customer; loyalty tiers, points, address and preferences have no current schema/approved policy |
-| SCR11 | OWNER period report `{from,to,timezone}` | proposed `{period:{from,to,timezone},revenue,paidSales,cash,transfer,dailyRows,byCategory}`; use consistent local boundaries, PAID only, no truncated-list extrapolation |
-| SCR12 | OWNER expense list/create/update `{category,amountVnd,expenseDate,note}` | `{id,category,amountVnd,expenseDate,note}` and paged list; validation/audit/edit semantics need agreement; mockup title/payment source/attachments are extra and unapproved |
-| SCR13 | OWNER profit report `{from,to,timezone}` | proposed `{period,revenue,cogs,expenses,estimatedProfit,byCategory}` from a consistent snapshot; historical allocation costs, no join multiplication; rounding DEC08 pending |
-| SCR14 | Owned-store settings read/update `{name,businessType,expiryWarningDays}` | store + settings + server-confirmed update; approved type list and warning range still needed; mockup phone/tax/address/bank/terminal fields not in current contract |
-| SCR15 | OWNER staff-membership list and status update `{userId,isActive}` | membership `{id,user:{id,email},role,isActive,...approvedFields}`; credential provisioning DEC06 required before choosing invitation/password flow; never allow OWNER ownership changes through staff forms |
-| SCR16 | OWNER article list/detail search | proposed `{id,title,content,reviewedOn,sourceUrl}`; content governance DEC07, safe text rendering, source/review date, no tax calculation or filing |
+| SCR11 remaining breakdowns | OWNER report dimensions by payment method, day, and category | Not provided by the current report API; UI labels these components as unavailable instead of showing invented values |
+| SCR12 remaining decisions | Expense edit history, period locking, retention, payment source and receipt attachments | Not in the current model or API; fixed/variable and category-share chart breakdowns also lack an approved classification contract |
+| SCR13 remaining | Profit breakdowns by category and waterfall | Current report provides exact period totals only; UI does not show breakdown without real aggregate data. DEC08 rounding remains unresolved; temporary amounts preserve three fractional digits without per-line rounding |
+| SCR14 remaining | Store phone, tax code, address, terminal/bank details and backup status | No fields or source in the current RDS/API; expiryWarningDays is configuration only and does not add product HSD or FEFO behavior |
+| SCR15 remaining | Credential provisioning, invitation and password reset | DEC06 remains pending. Current form only links a User that already exists using their full email; no credentials are created, sent or reset. |
+| SCR16 governance | Article publishing and review workflow | DEC07 remains open. This implementation is read-only and does not publish/review articles, calculate or file taxes, or connect to government systems. |
 
-Missing values display `—`, not fabricated zeroes; chart areas retain their axes/layout with an explicit unavailable state. Missing write operations are disabled and never emit success. SCR12/SCR14 local form reset is UI-only. The staff dialog is read-only/unavailable until a contract exists. SCR15 shows the current OWNER identity from session, not a fabricated staff list. SCR16 keeps the article layout and selectable topic headings, without publishing unverified tax guidance. Pure unavailable screens have no real pending request: loading/error UI becomes active through the shared resource boundary when their future `load` adapter is supplied.
+Missing values display `—`, not fabricated zeroes; chart areas retain their axes/layout with an explicit unavailable state. Missing write operations are disabled and never emit success. SCR14 local form reset is UI-only. SCR12 form persistence now uses the expense API; period locking, edit history and retention are still open decisions. SCR15 lists and manages store-scoped STAFF memberships only; OWNER remains outside that list, and credential provisioning remains pending DEC06. SCR16 reads shared article records; neutral article fixtures are created only by tests, and the production database is not seeded with illustrative tax content.
 
 ## How teammates should integrate a screen
 

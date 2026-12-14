@@ -1,5 +1,7 @@
 # Screen coverage and visual verification
 
+Current source files are in `frontend/src/pages/`. The inventory below retains legacy filenames as a reference for the before screenshots. [React screen inventory](ARCHITECTURE_MIGRATION_REPORT.md#phạm-vi-màn-hình) · [Chrome comparison](../tests/reports/orbit-migration/evidence/visual-comparison.json)
+
 The mockup audit covers the 17 SCR visual variants below and the shared `executive_retail_console/DESIGN.md` reference. SCR01–SCR03 implement account and session flows. SCR04–SCR16 retain their visual layouts and connect the existing APIs where available.
 
 Source paths below are relative to `public/access/`. Auth wrappers use the shared `layouts/public-auth.js`; both dashboard variants share `screens/scr03-dashboard.js`. Protected pages all use `layouts/protected.js`. Canonical links are shown; SCR01/SCR02/SCR03 aliases are also supported.
@@ -17,12 +19,12 @@ Source paths below are relative to `public/access/`. Auth wrappers use the share
 | SCR08 | `scr08_t_n_kho_h_n_s_d_ng` | `/#SCR08` | `screens/scr08-inventory.js` | Complete summary/filter/batch table/detail modal | Live quantity lookup by product variant; OWNER sees costs, STAFF sees quantities only; no expiry classification | batches GET | OWNER, STAFF without costs |
 | SCR09 | `scr09_i_u_ch_nh_t_n_kho` | `/#SCR09` | `screens/scr09-adjustment.js` | Complete form/preview/distribution/history layout | Justified adjustment with actor/reason, non-negative stock guard and recent movement ledger | products/batches/stock-movements GET, adjustments POST | OWNER |
 | SCR10 | `scr10_qu_n_l_kh_ch_h_ng` | `/#SCR10` | `screens/scr10-customers.js` | Complete list/profile/modal/POS selection layout | Live lookup, OWNER name/phone create/update and purchase history; STAFF lookup/select only | customers GET/POST/PUT, owner customer sales GET | OWNER CRUD, STAFF lookup/select |
-| SCR11 | `scr11_b_o_c_o_doanh_thu` | `/#SCR11` | `screens/scr11-revenue.js` | Complete period/KPI/chart/breakdown/daily table layout | Visual skeleton; existing all-time revenue/count shown; period report unavailable | dashboard finance only; report API missing | OWNER |
-| SCR12 | `scr12_chi_ph_ho_t_ng` | `/#SCR12` | `screens/scr12-expenses.js` | Complete summaries/list/expense form/chart layout | Visual skeleton; form/reset only; persistence/export disabled | expense APIs absent | OWNER |
-| SCR13 | `scr13_l_i_nhu_n_c_t_nh` | `/#SCR13` | `screens/scr13-profit.js` | Complete equation/KPI/waterfall/OPEX/category-table layout | Visual skeleton; no fabricated COGS/expense/profit values | dashboard revenue only; profit report API absent | OWNER |
-| SCR14 | `scr14_c_u_h_nh_c_a_h_ng` | `/#SCR14` | `screens/scr14-settings.js` | Complete store/operation/POS/system/save-bar layout | Visual skeleton; session identity shown; save disabled | identity/config available; settings read/update absent | OWNER |
-| SCR15 | `scr15_qu_n_l_nh_n_vi_n` | `/#SCR15` | `screens/scr15-staff.js` | Complete list/filter/add/detail modals/RBAC matrix | Visual skeleton; current OWNER session row only; provisioning/edit disabled | membership API absent; DEC06 pending | OWNER |
-| SCR16 | `scr16_tham_kh_o_th_ng_tin_thu` | `/#SCR16` | `screens/scr16-tax-reference.js` | Complete search/topic/article/sections/table/source layout | Visual skeleton; topic selection only; no legal/tax figures published | article list/detail/governance missing | OWNER |
+| SCR11 | `scr11_b_o_c_o_doanh_thu` | `/#SCR11` | `screens/scr11-revenue.js` | Complete period/KPI/chart/breakdown/daily table layout | Date range and period revenue/PAID count functional; chart, category/payment breakdowns, daily rows, VOID summary and export explicitly unavailable | OWNER GET `/api/reports/revenue?from=&to=`; store-scoped PAID aggregate | OWNER |
+| SCR12 | `scr12_chi_ph_ho_t_ng` | `/#SCR12` | `screens/scr12-expenses.js` | Period summaries, paged list, create/edit form and chart placeholder | OWNER filters period, sees exact whole-period BIGINT total, creates/edits store-scoped expenses; chart, fixed/variable breakdown, export and audit history unavailable | OWNER GET/POST/PUT `/api/expenses`; period total independent of page | OWNER |
+| SCR13 | `scr13_l_i_nhu_n_c_t_nh` | `/#SCR13` | `screens/scr13-profit.js` | Responsive period filters, profit equation and four KPIs | Functional period report with exact revenue, allocation-snapshot COGS, expense total and estimated profit; empty state, loading, retry and stale-request cancellation; no fabricated breakdown | OWNER GET `/api/reports/profit?from=&to=`; REPEATABLE READ snapshot | OWNER |
+| SCR14 | `scr14_c_u_h_nh_c_a_h_ng` | `/#SCR14` | `screens/scr14-settings.js` | Store/operation/POS/system/save-bar layout | OWNER reads/updates store name, configured business type and nullable expiry warning days; restore uses latest saved values; header/dashboard/reload reflect saved name | OWNER GET/PUT `/api/store/settings`; store ownership and configured business types checked server-side | OWNER |
+| SCR15 | `scr15_qu_n_l_nh_n_vi_n` | `/#SCR15` | `screens/scr15-staff.js` | Store-scoped STAFF list, email search/status filter, add existing-user modal and RBAC matrix | Lists only STAFF; OWNER cannot be toggled; active/inactive actions invalidate sessions on disable; credentials are not created or sent while DEC06 is pending | OWNER GET/POST/PATCH `/api/staff`; one active membership per User | OWNER |
+| SCR16 | `scr16_tham_kh_o_th_ng_tin_thu` | `/#SCR16` | `screens/scr16-tax-reference.js` | Shared article list, search, detail, source/date metadata and empty/loading/retry states | OWNER reads global shared articles; content is escaped plain text with preserved newlines; only validated HTTP/HTTPS URLs are clickable; no illustrative production content | OWNER GET `/api/tax-articles` and GET `/api/tax-articles/:id`; DEC07 publishing/governance remains open | OWNER |
 
 ## Mockup comparison and justified differences
 
@@ -45,7 +47,7 @@ Every variant was reopened during recovery in installed headless Chrome at **144
 | Checkout network failure blocks automatic retry and survives reload | PASS |
 | Pending checkout stays locked after dialog dismissal and navigation, and a malformed 200 response never shows a receipt | PASS |
 | Loading, server error/retry, empty search and pagination | PASS |
-| Missing API save actions cannot show success | PASS |
+| Unsupported report breakdown/export controls remain explicitly unavailable | PASS in the historical browser run; these outputs still lack APIs |
 | STAFF allowed screens and denied OWNER routes; no cost/finance payload exposure | PASS |
 | Unexpected JavaScript page errors / console errors | 0 / 0; expected injected 503, denied 401/403 and test network abort are classified separately |
 | Backend auth/store isolation/retail regression suite | PASS on isolated MySQL |
@@ -54,6 +56,18 @@ Every variant was reopened during recovery in installed headless Chrome at **144
 
 ## Remaining integration work
 
-See [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) for existing request/response structures and proposed backend contracts. Outstanding areas include report periods and aggregates, expenses, settings, staff provisioning and status APIs, tax reference content and governance, STAFF sales-history row scope, and void/refund policy. Product expiry/HSD is intentionally excluded from the Retail Operations implementation; checkout uses FIFO rather than FEFO.
+See [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) for request/response structures and remaining decisions. Outstanding areas include staff credential provisioning (DEC06), tax article publishing/review governance (DEC07), decimal rounding policy (DEC08), STAFF sales-history row scope, and void/refund policy. Expense non-negativity and non-negative `expiryWarningDays` are temporary assumptions awaiting group approval. Product expiry/HSD is intentionally excluded from the Retail Operations implementation; checkout uses FIFO rather than FEFO.
+
+## Acceptance rerun — 10 December 2026
+
+| Check | Result | Evidence / limit |
+| --- | --- | --- |
+| `npm run build` | PASS | Prisma Client generation and frontend/server syntax validation completed. |
+| `npm test` | PASS, 10/10 | Unit, route, and startup tests completed. |
+| `npm run test:integration` | BLOCKED before test body | `TEST_DATABASE_URL` is not configured and `.env` is absent; the shared helper rejected execution before opening a database or running migration/test cases. |
+| `npm run test:browser` | BLOCKED before browser launch | Same `_test` database guard. Chrome availability and visual interaction were not assessed in this rerun. |
+| `npm run test:frontend` | BLOCKED before browser launch | Same `_test` database guard. No new screenshots or console/layout result were produced. |
+
+The prior browser screenshots/results above are historical recovery evidence, not evidence from this acceptance rerun. [QA Fixture](QA_FIXTURE.md) documents the guarded, tagged fixture and PowerShell commands for rerunning the three database-backed suites and manual flows.
 
 Production registration awaits approved business-type values. Reports await decisions on discounts, rounding, voids/refunds and reporting periods. The original local application connection on port 3306 returns Prisma `P1000`. Recovery uses a dedicated development schema on port 33317, separate from the test schema. Review and assign legacy data ownership before making old rows visible to stores. See [Verification](VERIFICATION.md) and [Account Access](ACCOUNT_ACCESS.md).

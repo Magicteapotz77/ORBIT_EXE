@@ -6,22 +6,17 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/server.js",
-    "build": "prisma generate && node scripts/build.js",
-    "db:deploy": "prisma migrate deploy",
+    "start": "cd backend && npm start",
+    "dev": "cd frontend && npm run dev",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "db:deploy": "cd backend && npm run db:deploy",
     "test": "node --test tests/*.test.js",
     "test:integration": "node --env-file-if-exists=.env --test tests/integration.js",
     "test:browser": "node --env-file-if-exists=.env --test tests/browser.js",
     "test:frontend": "node --env-file-if-exists=.env --test tests/frontend-browser.js",
-    "audit:mockups": "node scripts/audit-mockups.js",
-    "postinstall": "prisma generate"
-  },
-  "dependencies": {
-    "@fontsource/be-vietnam-pro": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
-    "@prisma/client": "^5.22.0",
-    "express": "^4.19.2",
-    "prisma": "^5.22.0"
+    "audit:mockups": "node scripts/audit-mockups.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"

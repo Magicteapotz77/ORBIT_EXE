@@ -10,3 +10,4 @@ playwright-report/
 *.sqlite3
 *.db
 public/generated/
+frontend/dist/

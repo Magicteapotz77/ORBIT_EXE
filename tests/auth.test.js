@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { hashPassword, verifyPassword, businessTypes, credentials } = require('../src/auth');
+const { hashPassword, verifyPassword, businessTypes, credentials } = require('../backend/src/middlewares/auth');
 test('passwords are salted, verified, and never stored as plaintext', async () => {
   const a = await hashPassword('test secret'); const b = await hashPassword('test secret');
   assert.notEqual(a, b); assert(!a.includes('test secret'));
@@ -17,7 +17,7 @@ test('business types have no invented default and reject invalid config', () => 
   assert.throws(() => businessTypes('[{"code":"TEST","label":"Test"},{"code":"TEST","label":"Duplicate"}]'));
 });
 test('routes enforce role navigation, authenticated redirects and deep-link protection', async () => {
-  const { canAccess, resolveRoute, permittedGroups } = await import('../public/access/routes.js');
+  const { canAccess, resolveRoute, permittedGroups } = await import('../frontend/src/routes/policy.js');
   assert.equal(resolveRoute('#SCR14', null), 'login');
   assert.equal(resolveRoute('#register', null), 'register');
   for (const role of ['OWNER', 'STAFF']) assert.equal(resolveRoute('#login', { role }), 'dashboard');

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('@playwright/test');
 const { testDb, server, capture } = require('./helpers');
-const { hashPassword } = require('../src/auth');
+const { hashPassword } = require('../backend/src/middlewares/auth');
 test('SCR01–SCR03 desktop and mobile browser flows', async t => {
   const db = testDb(); const app = await server(db);
   let browser;
@@ -30,7 +30,7 @@ test('SCR01–SCR03 desktop and mobile browser flows', async t => {
     assert.match(await page.locator('#email-error').textContent(), /email/);
     await page.locator('#email').fill(email); await page.locator('#password').fill(password);
     await page.locator('#confirmPassword').fill('different'); await page.locator('#storeName').fill('Cửa hàng kiểm thử ORBIT');
-    await page.locator('#businessType').selectOption('TEST_ONLY'); await page.locator('#submit').click();
+    await page.locator('[data-business-type="TEST_ONLY"]').click(); await page.locator('#submit').click();
     assert.match(await page.locator('#confirmPassword-error').textContent(), /không khớp/);
     await capture(page, { path: 'test-results/screens/register-validation.png', fullPage: true });
   });
@@ -51,13 +51,19 @@ test('SCR01–SCR03 desktop and mobile browser flows', async t => {
   await t.test('owner dashboard, session restore, authenticated redirect and navigation boundaries', async () => {
     await login(email);
     assert.equal(await page.locator('a[href="#SCR14"]').count(), 1);
-    assert.equal(await page.locator('a[href="#SCR13"]').count(), 1);
+    assert.equal(await page.locator('#sidebar a[href="#SCR13"]').count(), 1);
+    await page.locator('main a[href="#SCR12"]').click();
+    await page.locator('[data-screen="SCR12"][data-load-state="ready"]').waitFor();
+    await page.locator('#sidebar nav a[href="#dashboard"]').click(); await page.locator('.tiles').waitFor();
+    await page.locator('main a[href="#SCR13"]').click();
+    await page.locator('[data-screen="SCR13"][data-load-state="ready"]').waitFor();
+    await page.locator('#sidebar nav a[href="#dashboard"]').click(); await page.locator('.tiles').waitFor();
     await capture(page, { path: 'test-results/screens/owner-desktop.png', fullPage: true });
     await page.route('**/api/dashboard', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Test unavailable"}' }));
     await page.reload(); await page.getByText('Không thể tải tổng quan cửa hàng.').waitFor();
     await page.unroute('**/api/dashboard'); await page.locator('#retry').click(); await page.locator('.tiles').waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#sidebar')).transform === 'matrix(1, 0, 0, 1, -246, 0)');
+    await page.waitForFunction(() => document.querySelector('#sidebar')?.getBoundingClientRect().right <= 1);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await capture(page, { path: 'test-results/screens/owner-mobile.png', fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -83,7 +89,7 @@ test('SCR01–SCR03 desktop and mobile browser flows', async t => {
   });
   await t.test('mobile layout, drawer navigation, logout and browser back protection', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#sidebar')).transform === 'matrix(1, 0, 0, 1, -246, 0)');
+    await page.waitForFunction(() => document.querySelector('#sidebar')?.getBoundingClientRect().right <= 1);
     assert(await page.locator('#menu').isVisible());
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await capture(page, { path: 'test-results/screens/staff-mobile.png', fullPage: true });
