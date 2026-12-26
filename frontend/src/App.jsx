@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
+import HomePage from './pages/HomePage';
 import ProtectedLayout from './layouts/ProtectedLayout';
 import { Button, Panel } from './components/ui';
 import { useAuth } from './context/AuthContext';
@@ -22,6 +23,7 @@ function AppRoutes({ mainRef }) {
   if (status === 'loading') return <main id="main" className="loading" role="status">Đang kiểm tra phiên đăng nhập…</main>;
   if (status === 'error') return <main id="main" className="loading"><p role="alert">Không thể kết nối máy chủ ORBIT.</p><button className="primary" onClick={() => window.location.reload()}>Thử lại</button></main>;
   const route = resolveRoute(`#${location.pathname}`, identity);
+  if (!identity && location.pathname === '/') return <HomePage mainRef={mainRef}/>;
   if (!identity && route !== 'register') return location.pathname === '/login'
     ? <AuthPage key="login" mainRef={mainRef}/>
     : <Navigate to="/login" replace/>;
